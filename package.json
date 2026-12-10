@@ -1,0 +1,12 @@
+{
+  "name": "amigo-invisible-online",
+  "private": true,
+  "description": "Pruebas locales de la versión online del amigo invisible",
+  "scripts": {
+    "test": "node --test test/e2e.test.js"
+  },
+  "devDependencies": {
+    "mailparser": "^3.15.4",
+    "smtp-server": "^3.21.11"
+  }
+}

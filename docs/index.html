@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amigo invisible</title>
+<style>
+  :root {
+    --bg: #f6f1ea; --card: #fff; --ink: #2b2b2b; --muted: #6f6a64; --line: #e8dfd3;
+    --accent: #a3321f; --accent-2: #c8553d; --ok: #2f7d4f; --ok-bg: #e7f3ec; --err: #b3261e; --err-bg: #fbe9e7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 18px 64px; }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 18px; }
+  h2 { font-size: 18px; margin: 0 0 4px; display: flex; gap: 8px; align-items: center; }
+  h2 .count { font-size: 13px; font-weight: 600; background: var(--bg); border-radius: 99px; padding: 1px 9px; color: var(--muted); }
+  .hint { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+  label { font-size: 13px; font-weight: 600; display: block; margin-bottom: 4px; }
+  input, select, textarea { width: 100%; font: inherit; padding: 9px 11px; border: 1px solid #d6ccbf; border-radius: 9px; background: #fff; color: inherit; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-2); outline-offset: -1px; border-color: transparent; }
+  textarea { resize: vertical; min-height: 64px; }
+  .grid { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+  .grid .full { grid-column: 1 / -1; }
+  .row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+  .row > .grow { flex: 1 1 180px; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 9px; padding: 9px 16px; cursor: pointer; background: var(--ink); color: #fff; }
+  button.sec { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
+  button.icon { background: transparent; color: var(--muted); padding: 6px 9px; font-size: 18px; line-height: 1; }
+  button.icon:hover { color: var(--err); background: var(--err-bg); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button.big { width: 100%; padding: 15px; font-size: 17px; background: var(--accent); }
+  button.big:hover:not(:disabled) { background: #8c2a19; }
+  ul.list { list-style: none; padding: 0; margin: 14px 0 0; }
+  ul.list li { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+  ul.list li:first-child { border-top: 0; }
+  ul.list li input { padding: 6px 9px; }
+  .num { width: 26px; color: var(--muted); font-size: 13px; text-align: right; flex: none; }
+  .empty { color: var(--muted); font-size: 14px; padding: 10px 0 0; }
+  .check { display: flex; gap: 6px; align-items: center; font-weight: 400; font-size: 14px; margin: 10px 0 0; }
+  .check input { width: auto; }
+  .msg { border-radius: 10px; padding: 11px 14px; margin: 12px 0 0; font-size: 14px; }
+  .msg.err { background: var(--err-bg); color: var(--err); }
+  .msg.ok { background: var(--ok-bg); color: var(--ok); }
+  .msg.info { background: var(--bg); color: var(--muted); }
+  .status { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--muted); }
+  .dot.ok { background: var(--ok); } .dot.err { background: var(--err); }
+  .tag { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 99px; white-space: nowrap; }
+  .tag.ok { background: var(--ok-bg); color: var(--ok); } .tag.err { background: var(--err-bg); color: var(--err); }
+  .res-name { flex: 1; min-width: 0; }
+  .res-name small { color: var(--muted); display: block; overflow: hidden; text-overflow: ellipsis; }
+  ul.list li.res { display: block; padding: 8px 0; }
+  .res-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .res-edit { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .res-edit[hidden] { display: none; }
+  .res-edit input { flex: 1 1 220px; width: auto; }
+  .saved { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+  .saved.err { color: var(--err); }
+  .err-detail { color: var(--err); font-size: 12px; }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎁 Amigo invisible</h1>
+  <p class="sub">Apunta a los participantes, añade restricciones si hace falta y haz el sorteo. Cada uno recibirá por correo a quién le toca regalar; nadie, ni siquiera tú, verá el resultado completo.</p>
+
+  <section id="login" hidden>
+    <h2>Entrar</h2>
+    <p class="hint">Escribe la contraseña de organizador que pusiste en Supabase (secreto CLAVE_ORGANIZADOR). Este navegador la recordará.</p>
+    <form id="formLogin" novalidate>
+      <div id="campoUrl" style="margin-bottom:12px"><label for="loginUrl">Dirección de la función de Supabase</label><input id="loginUrl" placeholder="https://xxxxxxxx.supabase.co/functions/v1/amigo-invisible"></div>
+      <div class="row">
+        <div class="grow"><label for="loginClave">Contraseña de organizador</label><input id="loginClave" type="password" autocomplete="current-password"></div>
+        <button type="submit" id="btnEntrar">Entrar</button>
+      </div>
+    </form>
+    <div id="loginMsg"></div>
+  </section>
+
+  <div id="app" hidden>
+
+  <section id="correo">
+    <div class="status">
+      <div><span class="dot" id="smtpDot"></span><span id="smtpText">Comprobando el correo…</span></div>
+      <div class="row"><button class="sec" id="btnProbar" type="button">Probar conexión</button><button class="sec" id="btnSalir" type="button">Salir</button></div>
+    </div>
+    <div id="smtpMsg"></div>
+    <p class="saved" id="guardado">Los datos se guardan automáticamente en Supabase.</p>
+  </section>
+
+  <section>
+    <h2>Datos del evento <span class="count">opcional</span></h2>
+    <p class="hint">Aparecerán en el correo que recibe cada participante.</p>
+    <div class="grid">
+      <div><label for="evento">Nombre del evento</label><input id="evento" placeholder="Navidad familia 2026"></div>
+      <div><label for="presupuesto">Presupuesto</label><input id="presupuesto" placeholder="20 €"></div>
+      <div class="full"><label for="fecha">Fecha del intercambio</label><input id="fecha" placeholder="24 de diciembre"></div>
+      <div class="full"><label for="mensaje">Mensaje para todos</label><textarea id="mensaje" placeholder="¡Nos vemos en casa de la abuela!"></textarea></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Participantes <span class="count" id="numPart">0</span></h2>
+    <p class="hint">Nombre o apodo y correo electrónico. Puedes editar cualquier dato directamente en la lista.</p>
+    <form class="row" id="formPart" autocomplete="off" novalidate>
+      <div class="grow"><label for="nuevoNombre">Nombre o apodo</label><input id="nuevoNombre" placeholder="Jorge"></div>
+      <div class="grow"><label for="nuevoEmail">Correo electrónico</label><input id="nuevoEmail" type="email" placeholder="jorge@ejemplo.com"></div>
+      <button type="submit">Añadir</button>
+    </form>
+    <div id="partMsg"></div>
+    <ul class="list" id="listaPart"></ul>
+  </section>
+
+  <section>
+    <h2>Restricciones <span class="count" id="numExc">0</span></h2>
+    <p class="hint">Indica quién NO puede regalar a quién. Por ejemplo: Miguel no regala a Jorge.</p>
+    <form class="row" id="formExc">
+      <div class="grow"><label for="excDe">Quien</label><select id="excDe"></select></div>
+      <div style="padding-bottom:9px;font-weight:600">no regala a</div>
+      <div class="grow"><label for="excA">A</label><select id="excA"></select></div>
+      <button type="submit">Añadir</button>
+    </form>
+    <label class="check"><input type="checkbox" id="excAmbos"> En ambos sentidos (tampoco al revés)</label>
+    <div id="excMsg"></div>
+    <ul class="list" id="listaExc"></ul>
+  </section>
+
+  <section>
+    <button class="big" id="btnSorteo" type="button">Realizar sorteo y enviar correos</button>
+    <div id="sorteoMsg"></div>
+  </section>
+
+  <section id="resultado" hidden>
+    <h2>Último sorteo</h2>
+    <p class="hint" id="resInfo"></p>
+    <ul class="list" id="listaRes"></ul>
+    <div id="resMsg"></div>
+  </section>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const KEY = 'amigo-invisible-online-v1';
+const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const vacio = () => ({ participantes: [], exclusiones: [], evento: '', presupuesto: '', fecha: '', mensaje: '' });
+let state = vacio();
+let smtpOk = false, enviando = false;
+
+const leerLocal = (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
+const escribirLocal = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} };
+const apiUrl = () => (window.AMIGO_API_URL || leerLocal(KEY + ':url')).trim();
+let claveOrg = leerLocal(KEY + ':clave');
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+const nombreDe = (id) => state.participantes.find((p) => p.id === id)?.nombre || '?';
+
+function mensaje(el, tipo, texto) {
+  $(el).innerHTML = '';
+  if (!texto) return;
+  const d = document.createElement('div');
+  d.className = 'msg ' + tipo;
+  d.textContent = texto;
+  $(el).appendChild(d);
+}
+
+// ---------- Comunicación con Supabase ----------
+class SinPermiso extends Error {}
+async function api(accion, extra = {}) {
+  let r;
+  try {
+    r = await fetch(apiUrl(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-clave': claveOrg },
+      body: JSON.stringify({ accion, ...extra }),
+    });
+  } catch { throw new Error('No se puede contactar con el servidor. Revisa tu conexión a internet.'); }
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401 && d.error === 'Contraseña incorrecta.') throw new SinPermiso(d.error);
+  if (r.status === 401) throw new Error('Supabase ha rechazado la petición: desactiva "Verify JWT" (Enforce JWT verification) en los ajustes de la función.');
+  if (r.status === 404 && !d.error) throw new Error('No se encuentra la función. Revisa la dirección del servidor.');
+  if (!r.ok) throw new Error(d.error || d.msg || d.message || `Error del servidor (${r.status}).`);
+  return d;
+}
+
+// ---------- Entrar ----------
+function mostrarLogin(error) {
+  $('app').hidden = true;
+  $('login').hidden = false;
+  $('campoUrl').hidden = Boolean(window.AMIGO_API_URL);
+  $('loginUrl').value = apiUrl();
+  mensaje('loginMsg', 'err', error || '');
+  (window.AMIGO_API_URL ? $('loginClave') : $('loginUrl')).focus();
+}
+
+$('formLogin').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!window.AMIGO_API_URL) {
+    const u = $('loginUrl').value.trim();
+    if (!/^https:\/\/.+/.test(u)) return mensaje('loginMsg', 'err', 'Escribe la dirección de la función (empieza por https://).');
+    escribirLocal(KEY + ':url', u);
+  }
+  claveOrg = $('loginClave').value;
+  if (!claveOrg) return mensaje('loginMsg', 'err', 'Escribe la contraseña.');
+  $('btnEntrar').disabled = true;
+  mensaje('loginMsg', 'info', 'Entrando…');
+  await cargar();
+  $('btnEntrar').disabled = false;
+});
+
+$('btnSalir').addEventListener('click', () => {
+  claveOrg = ''; escribirLocal(KEY + ':clave', '');
+  $('loginClave').value = '';
+  mostrarLogin();
+});
+
+async function cargar() {
+  if (!apiUrl() || !claveOrg) return mostrarLogin();
+  try {
+    const d = await api('estado');
+    escribirLocal(KEY + ':clave', claveOrg);
+    state = Object.assign(vacio(), d.datos || {});
+    $('login').hidden = true;
+    $('app').hidden = false;
+    for (const k of ['evento', 'presupuesto', 'fecha', 'mensaje']) $(k).value = state[k] || '';
+    pintarSmtp(d.smtpConfigurado, d.smtpConfigurado ? `Los correos se enviarán desde ${d.remitente}` : 'El correo no está configurado: faltan los secretos SMTP en Supabase.');
+    $('resultado').hidden = true;
+    if (d.ultimoSorteo) renderResultado(d.ultimoSorteo);
+    render();
+  } catch (err) {
+    if (err instanceof SinPermiso) { escribirLocal(KEY + ':clave', ''); return mostrarLogin('Contraseña incorrecta.'); }
+    mostrarLogin(err.message);
+  }
+}
+
+// ---------- Guardado automático ----------
+let temporizador = null, guardando = Promise.resolve();
+function guardar() {
+  $('guardado').textContent = 'Guardando…';
+  clearTimeout(temporizador);
+  temporizador = setTimeout(guardarYa, 700);
+}
+function guardarYa() {
+  clearTimeout(temporizador); temporizador = null;
+  const copia = JSON.parse(JSON.stringify(state));
+  guardando = guardando.then(async () => {
+    try { await api('guardar', { datos: copia }); $('guardado').textContent = '✓ Guardado'; $('guardado').className = 'saved'; }
+    catch (err) { $('guardado').textContent = '✕ No se ha podido guardar: ' + err.message; $('guardado').className = 'saved err'; }
+  });
+  return guardando;
+}
+window.addEventListener('beforeunload', (e) => { if (temporizador) { guardarYa(); e.preventDefault(); } });
+
+// ---------- Datos del evento ----------
+for (const k of ['evento', 'presupuesto', 'fecha', 'mensaje']) {
+  $(k).addEventListener('input', () => { state[k] = $(k).value; guardar(); });
+}
+
+// ---------- Participantes ----------
+$('formPart').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const nombre = $('nuevoNombre').value.trim();
+  const email = $('nuevoEmail').value.trim();
+  if (!nombre) return mensaje('partMsg', 'err', 'Escribe un nombre o apodo.');
+  if (!emailRe.test(email)) return mensaje('partMsg', 'err', 'Escribe un correo electrónico válido.');
+  if (state.participantes.some((p) => p.nombre.toLowerCase() === nombre.toLowerCase())) return mensaje('partMsg', 'err', `Ya hay alguien llamado "${nombre}". Usa un apodo distinto.`);
+  if (state.participantes.some((p) => p.email.toLowerCase() === email.toLowerCase())) return mensaje('partMsg', 'err', `El correo ${email} ya está en la lista.`);
+  state.participantes.push({ id: uid(), nombre, email });
+  guardar();
+  mensaje('partMsg');
+  $('nuevoNombre').value = ''; $('nuevoEmail').value = '';
+  $('nuevoNombre').focus();
+  render();
+});
+
+function renderParticipantes() {
+  const ul = $('listaPart');
+  ul.innerHTML = '';
+  $('numPart').textContent = state.participantes.length;
+  if (!state.participantes.length) { ul.innerHTML = '<li class="empty">Todavía no hay participantes.</li>'; return; }
+  state.participantes.forEach((p, i) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="num">${i + 1}</span><input class="n" aria-label="Nombre"><input class="e" type="email" aria-label="Correo"><button class="icon" title="Quitar">✕</button>`;
+    const [n, em] = li.querySelectorAll('input');
+    n.value = p.nombre; em.value = p.email;
+    n.addEventListener('input', () => { p.nombre = n.value.trim(); guardar(); renderExclusiones(); });
+    em.addEventListener('input', () => { p.email = em.value.trim(); guardar(); });
+    li.querySelector('button').setAttribute('aria-label', 'Quitar a ' + p.nombre);
+    li.querySelector('button').addEventListener('click', () => {
+      state.participantes = state.participantes.filter((x) => x.id !== p.id);
+      state.exclusiones = state.exclusiones.filter((x) => x.de !== p.id && x.a !== p.id);
+      guardar(); render();
+    });
+    ul.appendChild(li);
+  });
+}
+
+// ---------- Restricciones ----------
+$('formExc').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const de = $('excDe').value, a = $('excA').value;
+  if (!de || !a) return mensaje('excMsg', 'err', 'Primero añade participantes.');
+  if (de === a) return mensaje('excMsg', 'err', 'Elige dos personas distintas.');
+  const pares = $('excAmbos').checked ? [[de, a], [a, de]] : [[de, a]];
+  let nuevas = 0;
+  for (const [x, y] of pares) {
+    if (!state.exclusiones.some((ex) => ex.de === x && ex.a === y)) { state.exclusiones.push({ de: x, a: y }); nuevas++; }
+  }
+  mensaje('excMsg', 'info', nuevas ? '' : 'Esa restricción ya existía.');
+  if (nuevas) guardar();
+  renderExclusiones();
+});
+
+function renderExclusiones() {
+  for (const sel of [$('excDe'), $('excA')]) {
+    const prev = sel.value;
+    sel.innerHTML = '';
+    for (const p of state.participantes) { const o = document.createElement('option'); o.value = p.id; o.textContent = p.nombre || '(sin nombre)'; sel.appendChild(o); }
+    if (state.participantes.some((p) => p.id === prev)) sel.value = prev;
+  }
+  if ($('excDe').value && $('excDe').value === $('excA').value && state.participantes.length > 1) $('excA').selectedIndex = ($('excDe').selectedIndex + 1) % state.participantes.length;
+
+  const ul = $('listaExc');
+  ul.innerHTML = '';
+  $('numExc').textContent = state.exclusiones.length;
+  if (!state.exclusiones.length) { ul.innerHTML = '<li class="empty">Sin restricciones: cualquiera puede regalar a cualquiera.</li>'; return; }
+  state.exclusiones.forEach((ex, i) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="num">${i + 1}</span><span style="flex:1"><strong></strong> no regala a <strong></strong></span><button class="icon" title="Quitar">✕</button>`;
+    const [s1, s2] = li.querySelectorAll('strong');
+    s1.textContent = nombreDe(ex.de); s2.textContent = nombreDe(ex.a);
+    li.querySelector('button').addEventListener('click', () => { state.exclusiones.splice(i, 1); guardar(); renderExclusiones(); });
+    ul.appendChild(li);
+  });
+}
+
+// ---------- Estado del correo ----------
+function pintarSmtp(ok, texto) {
+  smtpOk = ok;
+  $('smtpDot').className = 'dot ' + (ok ? 'ok' : 'err');
+  $('smtpText').textContent = texto;
+  actualizarBoton();
+}
+
+$('btnProbar').addEventListener('click', async () => {
+  $('btnProbar').disabled = true;
+  mensaje('smtpMsg', 'info', 'Conectando con el servidor de correo…');
+  try { await api('probar-correo'); mensaje('smtpMsg', 'ok', 'Conexión correcta: el servidor de correo acepta tus credenciales.'); }
+  catch (err) { if (err instanceof SinPermiso) return mostrarLogin(err.message); mensaje('smtpMsg', 'err', err.message); }
+  $('btnProbar').disabled = false;
+});
+
+// ---------- Sorteo ----------
+function actualizarBoton() { $('btnSorteo').disabled = enviando || !smtpOk; }
+
+function validarLocal() {
+  const ps = state.participantes;
+  if (ps.length < 3) return 'Hacen falta al menos 3 participantes.';
+  const nombres = new Set(), emails = new Set();
+  for (const p of ps) {
+    if (!p.nombre) return 'Hay un participante sin nombre.';
+    if (!emailRe.test(p.email)) return `El correo de "${p.nombre}" no es válido.`;
+    if (nombres.has(p.nombre.toLowerCase())) return `El nombre "${p.nombre}" está repetido.`;
+    if (emails.has(p.email.toLowerCase())) return `El correo ${p.email} está repetido.`;
+    nombres.add(p.nombre.toLowerCase()); emails.add(p.email.toLowerCase());
+  }
+  return null;
+}
+
+$('btnSorteo').addEventListener('click', async () => {
+  const err = validarLocal();
+  if (err) return mensaje('sorteoMsg', 'err', err);
+  const n = state.participantes.length;
+  const aviso = $('resultado').hidden ? '' : '\n\nOjo: ya hay un sorteo anterior. Si sigues, se hará uno nuevo y todos recibirán un correo con su nueva pareja.';
+  if (!confirm(`Se va a hacer el sorteo entre ${n} participantes y se enviará un correo a cada uno.${aviso}\n\n¿Continuar?`)) return;
+
+  enviando = true; actualizarBoton();
+  mensaje('sorteoMsg', 'info', 'Haciendo el sorteo y enviando los correos… (puede tardar unos segundos)');
+  clearTimeout(temporizador); temporizador = null;
+  try {
+    await guardando;
+    const d = await api('sorteo', { datos: state });
+    const fallos = d.participantes.filter((p) => !p.enviado).length;
+    mensaje('sorteoMsg', fallos ? 'err' : 'ok', fallos
+      ? `Sorteo hecho, pero ${fallos} correo(s) no se pudieron enviar. Revisa abajo y usa "Corregir correo" o "Reenviar".`
+      : `¡Sorteo hecho! Se han enviado los ${d.participantes.length} correos.`);
+    $('guardado').textContent = '✓ Guardado'; $('guardado').className = 'saved';
+    renderResultado(d);
+  } catch (e2) {
+    if (e2 instanceof SinPermiso) mostrarLogin(e2.message); else mensaje('sorteoMsg', 'err', e2.message);
+  }
+  enviando = false; actualizarBoton();
+});
+
+function renderResultado(d) {
+  $('resultado').hidden = false;
+  const f = new Date(d.fecha);
+  const ok = d.participantes.filter((p) => p.enviado).length;
+  $('resInfo').textContent = `${d.evento ? d.evento + ' · ' : ''}Hecho el ${f.toLocaleDateString('es-ES')} a las ${f.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · ${ok} de ${d.participantes.length} correos enviados. Si a alguien no le ha llegado, que mire en spam; si su correo estaba mal, pulsa "Corregir correo": se le reenvía con la misma persona a la que regala, sin repetir el sorteo.`;
+  const ul = $('listaRes');
+  ul.innerHTML = '';
+  for (const p of d.participantes) {
+    const li = document.createElement('li');
+    li.className = 'res';
+    li.innerHTML = `<div class="res-top"><span class="res-name"><strong></strong><small></small></span><span class="tag"></span><button class="sec b-edit">Corregir correo</button><button class="sec b-resend">Reenviar</button></div>
+      <form class="res-edit" hidden novalidate><input type="email" aria-label="Correo corregido"><button type="submit">Guardar y reenviar</button><button type="button" class="sec b-cancel">Cancelar</button></form>`;
+    li.querySelector('strong').textContent = p.nombre;
+    li.querySelector('small').textContent = p.email;
+    if (p.error) { const e = document.createElement('div'); e.className = 'err-detail'; e.textContent = p.error; li.querySelector('.res-name').appendChild(e); }
+    const tag = li.querySelector('.tag');
+    tag.className = 'tag ' + (p.enviado ? 'ok' : 'err');
+    tag.textContent = p.enviado ? '✓ Enviado' : '✕ No enviado';
+
+    const form = li.querySelector('.res-edit');
+    const input = form.querySelector('input');
+    const botones = li.querySelectorAll('button');
+    const bloquear = (b) => botones.forEach((x) => (x.disabled = b));
+
+    async function reenviar(cuerpo, okTexto) {
+      bloquear(true);
+      mensaje('resMsg', 'info', `Enviando el correo a ${p.nombre}…`);
+      try {
+        const res = await api('reenviar', cuerpo);
+        if (cuerpo.nuevoEmail) {
+          const part = state.participantes.find((x) => x.email.toLowerCase() === p.email.toLowerCase());
+          if (part) { part.email = cuerpo.nuevoEmail; renderParticipantes(); }
+        }
+        renderResultado(res);
+        const ahora = res.participantes.find((x) => x.nombre === p.nombre);
+        ahora && ahora.enviado ? mensaje('resMsg', 'ok', okTexto) : mensaje('resMsg', 'err', `No se pudo enviar el correo a ${p.nombre}: ${ahora?.error || 'error desconocido'}`);
+      } catch (err) {
+        if (err instanceof SinPermiso) return mostrarLogin(err.message);
+        mensaje('resMsg', 'err', err.message); bloquear(false);
+      }
+    }
+
+    li.querySelector('.b-resend').addEventListener('click', () => reenviar({ email: p.email }, `Correo reenviado a ${p.nombre} (${p.email}).`));
+    li.querySelector('.b-edit').addEventListener('click', () => { form.hidden = false; input.value = p.email; input.focus(); input.select(); });
+    li.querySelector('.b-cancel').addEventListener('click', () => { form.hidden = true; });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nuevo = input.value.trim();
+      if (!emailRe.test(nuevo)) return mensaje('resMsg', 'err', 'Escribe un correo electrónico válido.');
+      if (nuevo.toLowerCase() === p.email.toLowerCase()) return reenviar({ email: p.email }, `Correo reenviado a ${p.nombre} (${p.email}).`);
+      reenviar({ email: p.email, nuevoEmail: nuevo }, `Correo de ${p.nombre} corregido a ${nuevo} y reenviado.`);
+    });
+    ul.appendChild(li);
+  }
+}
+
+function render() { renderParticipantes(); renderExclusiones(); }
+cargar();
+}
+</script>
+</body>
+</html>
