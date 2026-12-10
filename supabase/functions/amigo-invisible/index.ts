@@ -4,11 +4,11 @@
 //
 // Secretos necesarios (Supabase → Edge Functions → Secrets):
 //   CLAVE_ORGANIZADOR  contraseña para entrar en la página
-//   SMTP_HOST          smtp.gmail.com
-//   SMTP_PORT          465   (Supabase bloquea los puertos 25 y 587)
 //   SMTP_USER          tucorreo@gmail.com
 //   SMTP_PASS          contraseña de aplicación de Gmail (16 letras)
 //   FROM_NAME          (opcional) nombre del remitente, por defecto "Amigo Invisible"
+//   SMTP_HOST          (opcional) por defecto smtp.gmail.com
+//   SMTP_PORT          (opcional) por defecto 465 (Supabase bloquea los puertos 25 y 587)
 // SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY los pone Supabase automáticamente.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -96,14 +96,15 @@ export function sortear(ps: Persona[], exs: Exclusion[] = []) {
 }
 
 // ---------------------------------------------------------------- Correo
-const smtpConfigurado = () => Boolean(env('SMTP_HOST') && env('SMTP_USER') && env('SMTP_PASS'));
+const smtpHost = () => env('SMTP_HOST') || 'smtp.gmail.com';
+const smtpConfigurado = () => Boolean(env('SMTP_USER') && env('SMTP_PASS'));
 const remitente = () => ({ name: env('FROM_NAME') || 'Amigo Invisible', address: env('FROM_EMAIL') || env('SMTP_USER') });
 
 function crearTransporte() {
-  if (!smtpConfigurado()) throw new ErrorUsuario('El correo no está configurado: faltan los secretos SMTP_HOST, SMTP_USER o SMTP_PASS en Supabase.');
+  if (!smtpConfigurado()) throw new ErrorUsuario('El correo no está configurado: faltan los secretos SMTP_USER o SMTP_PASS en Supabase.');
   const port = Number(env('SMTP_PORT') || 465);
   return nodemailer.createTransport({
-    host: env('SMTP_HOST'),
+    host: smtpHost(),
     port,
     secure: env('SMTP_SECURE') ? env('SMTP_SECURE') === 'true' : port === 465,
     auth: { user: env('SMTP_USER'), pass: env('SMTP_PASS').replace(/\s+/g, '') },

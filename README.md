@@ -45,11 +45,10 @@ Menú izquierdo → **Edge Functions** → **Secrets** (o *Manage secrets*). Añ
 | Nombre | Valor |
 |---|---|
 | `CLAVE_ORGANIZADOR` | la contraseña que tú quieras para entrar en la página |
-| `SMTP_HOST` | `smtp.gmail.com` |
-| `SMTP_PORT` | `465` |
 | `SMTP_USER` | tu correo de Gmail |
 | `SMTP_PASS` | la contraseña de aplicación de 16 letras |
 | `FROM_NAME` | (opcional) el nombre que verán, p. ej. `Amigo Invisible Familia` |
+| `SMTP_HOST` / `SMTP_PORT` | (opcional) solo si no usas Gmail; por defecto `smtp.gmail.com` y `465` |
 
 > Supabase no deja enviar correo por los puertos 25 y 587, así que hay que usar el **465**.
 > Gmail y Yahoo (`smtp.mail.yahoo.com`) funcionan. Outlook/Hotmail no, porque solo usa el 587.
